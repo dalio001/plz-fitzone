@@ -31,3 +31,16 @@ describe('phone test sweep fixes', () => {
     assert.ok(/\.profile-section-control \{[^}]*flex-wrap: wrap/.test(loadIndexHtml()));
   });
 });
+
+// Owner 2026-12-08: "Sometimes when I open it, there is no toolbar ... At the bottom
+// it doesn't show. I need to go out from the app and open it again."
+import { readFileSync as readFileSync2 } from 'node:fs';
+describe('bottom bar always visible', () => {
+  it('the bar is pinned to the screen and the app height follows the real window height', () => {
+    const html = readFileSync2(new URL('../index.html', import.meta.url), 'utf8');
+    assert.ok(/nav\.bottom-nav \{\s*position: fixed;\s*left: 0;\s*right: 0;\s*bottom: 0;/.test(html), 'nav pinned');
+    assert.ok(html.includes('height: var(--app-h, 100dvh);'), 'body uses the measured height');
+    const app = createApp();
+    assert.equal(typeof app.api.fitAppHeight, 'function');
+  });
+});

@@ -99,7 +99,7 @@
        The page height is divided by the same factor to keep the bottom bar on screen. */
     html[data-text-size="large"] { --zoom: 1.12; }
     html[data-text-size="xlarge"] { --zoom: 1.25; }
-    html[data-text-size] body { zoom: var(--zoom); height: calc(100dvh / var(--zoom)); }
+    html[data-text-size] body { zoom: var(--zoom); height: calc(var(--app-h, 100dvh) / var(--zoom)); }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -109,6 +109,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, sans-serif;
       height: 100vh;
       height: 100dvh;
+      height: var(--app-h, 100dvh); /* real visible height, set by fitAppHeight() */
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -365,7 +366,14 @@
     .routine-ex-list { font-size: 13px; color: var(--text-sub); margin-bottom: 12px; line-height: 1.4; }
 
     /* BOTTOM NAV */
+    /* Owner 2026-12-08: the bar sometimes vanished after reopening the app
+       (Android kept a stale, too-tall viewport height). It is now pinned to
+       the bottom of the screen, whatever the page height says. */
     nav.bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
       background: var(--bg-card);
       border-top: 1px solid var(--border);
       display: flex;
@@ -613,7 +621,7 @@
     /* MINI MINIMIZED WORKOUT BAR */
     #minimizedWorkoutBar {
       position: fixed;
-      bottom: 64px;
+      bottom: calc(var(--nav-h, 72px) + 8px); /* just above the bottom bar, never over it */
       left: 12px;
       right: 12px;
       background: var(--primary);
@@ -5851,6 +5859,26 @@
     }
 
     /* NAVIGATION */
+    /* Owner 2026-12-08 (bottom bar missing after reopening): Android can keep a
+       stale 100dvh when the app comes back from the background. Measure the
+       real visible height and keep it in --app-h. */
+    function fitAppHeight() {
+      try {
+        // innerHeight = the layout viewport: it does not shrink for the keyboard,
+        // so typing never pushes the bar up over the fields.
+        const h = window.innerHeight;
+        if (h && h > 200) document.documentElement.style.setProperty('--app-h', Math.round(h) + 'px');
+        const nav = document.querySelector && document.querySelector('nav.bottom-nav');
+        const nh = nav && nav.offsetHeight;
+        if (nh && nh > 20) document.documentElement.style.setProperty('--nav-h', Math.round(nh) + 'px');
+      } catch (e) {}
+    }
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      ['resize', 'orientationchange', 'pageshow', 'focus', 'load'].forEach(ev => window.addEventListener(ev, fitAppHeight));
+      if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => { if (!document.hidden) { fitAppHeight(); setTimeout(fitAppHeight, 300); } });
+      fitAppHeight();
+    }
+
     function switchTab(tabId, btn) {
       document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
       const tabEl = document.getElementById('tab-' + tabId);
