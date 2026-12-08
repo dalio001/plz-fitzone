@@ -121,3 +121,18 @@ describe('P2-23 saved data stays safe', () => {
     assert.equal(api.isCustomPic('data:image/svg+xml;base64,AAAA'), false);
   });
 });
+
+describe('P2-23 a photo or video of the move', () => {
+  it('sends the frames as pictures with the text, and the text alone without them', () => {
+    const api = createApp().api;
+    const plain = api.aiExUserContent('a squat', ['Backpack']);
+    assert.equal(typeof plain, 'string');
+    api.setAiExMedia(['data:image/jpeg;base64,AAAA', 'data:image/jpeg;base64,BBBB', 'data:image/jpeg;base64,CCCC', 'data:image/jpeg;base64,DDDD']);
+    const parts = api.aiExUserContent('', ['Backpack']);
+    assert.equal(parts.length, 5);
+    assert.ok(/4 pictures are frames from a video/.test(parts[0].text));
+    assert.equal(parts[1].image_url.url, 'data:image/jpeg;base64,AAAA');
+    api.aiExClearMedia();
+    assert.equal(typeof api.aiExUserContent('x', []), 'string');
+  });
+});
