@@ -177,3 +177,22 @@ describe('P2-23 describe it again when editing ("this is not what I meant")', ()
     assert.ok(!ex.pic, 'the old picture of the old move is removed (a new one is added when ready)');
   });
 });
+
+describe('P2-23 Edit sends the context', () => {
+  it('the app sends the current exercise, its picture and the correction', async () => {
+    const calls = [];
+    const app = createApp({ fetch: serverFetch(calls), navigator: { onLine: true } });
+    const api = app.api;
+    api.state.exercises.unshift({ id: 'ex_wb', name: 'Medicine Ball Wall Chest Pass', equipment: 'Other', muscle: 'Full body', primary: 'Full body', secondary: ['Chest'], type: 'weight_reps', custom: true, fav: false, hidden: false, howto: { setup: 'old setup', move: 'old move', avoid: 'old avoid' }, pic: PIC });
+    api.openCustomExModal('ex_wb');
+    app.el('aiExDesc').value = 'he throws a bigger ball to the top of the wall';
+    await api.aiExGenerate();
+    const d = calls[0].body;
+    assert.equal(d.current.name, 'Medicine Ball Wall Chest Pass');
+    assert.equal(d.current.move, 'old move');
+    assert.equal(d.currentPic, PIC);
+    const draw = calls.find((c) => c.body.step === 'draw').body;
+    assert.equal(draw.prev, PIC, 'the old picture goes to the drawing step');
+    assert.ok(/bigger ball/.test(draw.correction));
+  });
+});

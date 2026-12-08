@@ -12350,7 +12350,7 @@
       try {
         for (let t = 1; t <= AI_EX_PIC_TRIES; t++) {
           say(t === 1 ? 'Drawing the picture… (about 20 s)' : 'The picture was not right (' + fix + '). Drawing it again… (' + t + ' of ' + AI_EX_PIC_TRIES + ')');
-          const data = await aiExServer('draw', { name: d.name, start: d.start, end: d.end, fix: fix });
+          const data = await aiExServer('draw', { name: d.name, start: d.start, end: d.end, fix: fix, prev: d.prevPic || '', correction: d.correction || '' });
           const pic = await aiExShrink(data.image);
           say('Checking the picture…');
           const check = await aiExCheckPicture({ name: d.name, start: d.start, end: d.end, howto: d.howto, pic: pic });
@@ -12379,11 +12379,17 @@
       aiExStatus('Finding the name and writing the steps…');
       try {
         const names = (state.exercises || []).filter(e => e && !e.hidden).map(e => e.name);
-        const data = await aiExServer('describe', { desc: desc, gear: aiExGearOn.slice(), names: names, media: aiExMedia.slice() });
+        // Editing: send the current exercise and its picture, so the words are read as a correction.
+        const curEx = editingExId ? (state.exercises || []).find(e => e.id === editingExId) : null;
+        const curHow = curEx ? cleanCustomHowto(curEx.howto) : null;
+        const current = curEx ? { name: curEx.name, equipment: curEx.equipment, primary: exPrimary(curEx), secondary: curEx.secondary || [], type: curEx.type, setup: curHow ? curHow.setup : '', move: curHow ? curHow.move : '', avoid: curHow ? curHow.avoid : '' } : null;
+        const currentPic = curEx && isCustomPic(curEx.pic) ? curEx.pic : '';
+        const data = await aiExServer('describe', { desc: desc, gear: aiExGearOn.slice(), names: names.filter(n => !curEx || n !== curEx.name), media: aiExMedia.slice(), current: current, currentPic: currentPic });
         const d = aiExSanitize(aiExParseJson(typeof data.content === 'string' ? data.content : ''));
         if (!d) throw new Error('That does not look like an exercise, or the answer could not be read. Try other words.');
         if (!d.start) d.start = d.howto.setup;
         if (!d.end) d.end = d.howto.move;
+        if (curEx) { d.prevPic = currentPic; d.correction = desc; }
         aiExDraft = d;
         aiExFillForm(d);
         aiExRenderPreview();

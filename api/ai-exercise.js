@@ -30,7 +30,17 @@ function cleanImage(u, maxLen) {
 }
 
 /* Pure prompt builders, exported for tests. */
-export function describeMessages(desc, gear, names, media) {
+/* Owner 2026-12-08: when he edits an exercise and gives only a correction
+   ("he throws the ball to the top, it is a bigger ball"), the model must know the
+   exercise and its picture and treat the words as a correction, not a new move. */
+export function currentText(cur) {
+  if (!cur || !cur.name) return '';
+  return 'Name: ' + cur.name + '; equipment: ' + (cur.equipment || '?') + '; main muscle: ' + (cur.primary || '?')
+    + (cur.secondary && cur.secondary.length ? '; also: ' + cur.secondary.join(', ') : '') + '; type: ' + (cur.type || '?')
+    + (cur.setup ? '; setup: ' + cur.setup : '') + (cur.move ? '; move: ' + cur.move : '') + (cur.avoid ? '; avoid: ' + cur.avoid : '');
+}
+
+export function describeMessages(desc, gear, names, media, cur, curPic) {
   const system = 'You are a strength and mobility coach filling in one exercise card for a workout app. Answer with ONE JSON object only, no other text. Fields: '
     + '"known" (true if this movement already has an established name in training), '
     + '"name" (the real established name if known, otherwise a short clear original name, max 6 words, Title Case), '
@@ -42,19 +52,24 @@ export function describeMessages(desc, gear, names, media) {
     + '"setup", "move", "avoid" (each one plain sentence, max 25 words: the start position, the movement, the most common mistake), '
     + '"image_start" and "image_end" (the body position in the first and last moment, for an illustrator, max 40 words each, naming the equipment). '
     + 'Use only the equipment the user has. Keep it safe and simple; no medical advice. If the input is not a physical exercise, answer {"name": ""}. App list: ' + names.join('; ');
-  const text = 'My move: ' + (desc || '(see the pictures)') + '\nEquipment I have: ' + (gear.length ? gear.join(', ') : 'bodyweight only')
+  const editing = currentText(cur);
+  const text = (editing ? 'EDITING AN EXISTING EXERCISE. Current version: ' + editing + '.' + (curPic ? ' The first picture below is its current illustration.' : '')
+      + '\nMy correction (change only what this says, keep everything else that is still right; if it names a known exercise, use its real name): ' + (desc || '(see the pictures)')
+    : 'My move: ' + (desc || '(see the pictures)')) + '\nEquipment I have: ' + (gear.length ? gear.join(', ') : 'bodyweight only')
     + (media.length ? '\nThe ' + (media.length > 1 ? media.length + ' pictures are frames from a video of me doing it, in order.' : 'picture shows me doing it.') + ' Name and describe the movement you see.' : '');
-  const user = media.length ? [{ type: 'text', text: text }].concat(media.map(u => ({ type: 'image_url', image_url: { url: u } }))) : text;
+  const pics = (curPic ? [curPic] : []).concat(media);
+  const user = pics.length ? [{ type: 'text', text: text }].concat(pics.map(u => ({ type: 'image_url', image_url: { url: u } }))) : text;
   return [{ role: 'system', content: system }, { role: 'user', content: user }];
 }
 
-export function drawPrompt(name, start, end, fix) {
+export function drawPrompt(name, start, end, fix, correction, hasPrev) {
   return 'Wide 16:9 exercise instruction picture, two panels side by side separated by a thin light vertical gap. Use the reference image for the character and the room: '
     + 'the SAME person (same face, short dark hair and beard, same 3D animated style, same lime-green t-shirt with "PLZ Train" on the chest, same dark navy ankle-length training pants, same white shoes) '
     + 'and the SAME place (plain dark grey wall, dark rubber floor, soft even light). Only the exercise changes. '
     + 'Exercise: ' + name + '. LEFT panel = START position: ' + start + '. RIGHT panel = END position: ' + end + '. '
     + 'Correct safe technique, anatomically correct body, realistic hands with five fingers, only the equipment needed, drawn solid and realistic. '
     + 'No text, no numbers, no arrows, no labels, no logos except the t-shirt print, no other people.'
+    + (hasPrev ? ' The second image is the OLD picture of this exercise: keep its good parts but redraw it with this correction: ' + (correction || 'match the description above') + '.' : '')
     + (fix ? ' Fix this mistake from the last try: ' + fix + '.' : '');
 }
 
@@ -131,8 +146,11 @@ export default async function handler(req, res) {
       const gear = (Array.isArray(b.gear) ? b.gear : []).slice(0, 25).map(g => clean(g, 30)).filter(Boolean);
       const names = (Array.isArray(b.names) ? b.names : []).slice(0, 600).map(n => clean(n, 80)).filter(Boolean);
       const media = (Array.isArray(b.media) ? b.media : []).slice(0, 4).map(u => cleanImage(u, 400000)).filter(Boolean);
+      const c = b.current && typeof b.current === 'object' ? b.current : null;
+      const cur = c ? { name: clean(c.name, 80), equipment: clean(c.equipment, 30), primary: clean(c.primary, 30), secondary: (Array.isArray(c.secondary) ? c.secondary : []).slice(0, 2).map(x => clean(x, 30)), type: clean(c.type, 30), setup: clean(c.setup, 400), move: clean(c.move, 400), avoid: clean(c.avoid, 400) } : null;
+      const curPic = cur ? cleanImage(b.currentPic, 300000) : '';
       if (desc.length < 8 && !media.length) { sendJson(res, 400, { error: 'Describe the move, or add a photo or video.' }); return; }
-      const r = await callOpenRouter(key, { model: textModel, temperature: 0.3, response_format: { type: 'json_object' }, messages: describeMessages(desc, gear, names, media) }, 40000);
+      const r = await callOpenRouter(key, { model: textModel, temperature: 0.3, response_format: { type: 'json_object' }, messages: describeMessages(desc, gear, names, media, cur, curPic) }, 40000);
       if (!r.ok) { sendJson(res, 502, { error: 'The AI did not answer (' + r.status + '). Try again.' }); return; }
       const m = messageOf(r.data);
       sendJson(res, 200, { ok: true, content: m && typeof m.content === 'string' ? m.content.slice(0, 8000) : '' });
@@ -140,10 +158,12 @@ export default async function handler(req, res) {
     }
     if (step === 'draw') {
       const name = clean(b.name, 80), start = clean(b.start, 300), end = clean(b.end, 300), fix = clean(b.fix, 200);
+      const prev = cleanImage(b.prev, 300000), correction = clean(b.correction, 600);
       if (!name || !start || !end) { sendJson(res, 400, { error: 'Missing exercise' }); return; }
-      const content = [{ type: 'text', text: drawPrompt(name, start, end, fix) }];
       const ref = await referenceImage();
+      const content = [{ type: 'text', text: drawPrompt(name, start, end, fix, correction, !!(prev && ref)) }];
       if (ref) content.push({ type: 'image_url', image_url: { url: ref } });
+      if (prev && ref) content.push({ type: 'image_url', image_url: { url: prev } });
       const r = await callOpenRouter(key, { model: imageModel, modalities: ['image', 'text'], messages: [{ role: 'user', content: content }] }, 55000);
       if (!r.ok) { sendJson(res, 502, { error: 'The picture could not be drawn (' + r.status + ').' }); return; }
       const m = messageOf(r.data);

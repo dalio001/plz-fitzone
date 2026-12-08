@@ -90,3 +90,25 @@ describe('P2-24 endpoint', () => {
     assert.equal(res.statusCode, 503);
   });
 });
+
+describe('P2-24 editing sends the old exercise and picture as context', () => {
+  it('describe reads the words as a correction of the current exercise and sees its picture', () => {
+    const m = describeMessages('he throws a bigger ball to the top of the wall', ['Medicine ball'], [], [],
+      { name: 'Medicine Ball Wall Chest Pass', equipment: 'Other', primary: 'Full body', secondary: ['Chest'], type: 'weight_reps', setup: 'old setup', move: 'old move', avoid: 'old avoid' },
+      'data:image/webp;base64,OLD');
+    const text = m[1].content[0].text;
+    assert.ok(/EDITING AN EXISTING EXERCISE/.test(text) && /Medicine Ball Wall Chest Pass/.test(text) && /old move/.test(text));
+    assert.ok(/My correction/.test(text) && /bigger ball/.test(text));
+    assert.equal(m[1].content[1].image_url.url, 'data:image/webp;base64,OLD', 'the current picture is shown to the model');
+  });
+
+  it('draw gets the old picture after the avatar, with the correction', async () => {
+    const res = mockRes();
+    await handler(req({ step: 'draw', name: 'Wall Ball', start: 'squat', end: 'throw', prev: 'data:image/webp;base64,OLD', correction: 'throw to the top of the wall' }), res);
+    assert.equal(res.statusCode, 200);
+    const content = sent[0].body.messages[0].content;
+    assert.ok(/OLD picture/.test(content[0].text) && /throw to the top of the wall/.test(content[0].text));
+    assert.ok(/^data:image\/webp;base64,/.test(content[1].image_url.url), 'avatar first');
+    assert.equal(content[2].image_url.url, 'data:image/webp;base64,OLD', 'old picture second');
+  });
+});
