@@ -73,3 +73,20 @@ describe('P2-22 new moves', () => {
     for (const id of api.PICTURE_PENDING) assert.ok(api.CALI_HOWTO[id], id + ' how-to');
   });
 });
+
+describe('P2-22 Parallettes in the equipment filter', () => {
+  it('a Parallettes chip after Bodyweight finds the parallette moves', () => {
+    const app = createApp();
+    const api = app.api;
+    const f = [...api.EQUIPMENT_FILTERS];
+    assert.equal(f[f.indexOf('Bodyweight') + 1], 'Parallettes');
+    assert.ok(!api.EQUIPMENT.includes('Parallettes'), 'stored equipment values unchanged');
+    const list = api.getFilteredExercises('', '', 'Parallettes', false).map((e) => e.id);
+    for (const id of ['cx_lsit', 'cx_tuck_planche', 'cx_pbar_pushup', 'cx_lsit_to_handstand', 'cx_pbar_planche_lean']) assert.ok(list.includes(id), id);
+    assert.ok(!list.includes('ex1') && !list.includes('ex17'));
+    api.renderExercisesTab();
+    assert.ok(app.el('exEquipChips').innerHTML.includes('Parallettes'));
+    api.openExercisePicker('routine');
+    assert.ok(app.el('pickerEquipChips').innerHTML.includes('Parallettes'));
+  });
+});

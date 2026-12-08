@@ -10921,7 +10921,29 @@
       const mc = document.getElementById('exMuscleChips');
       if (mc) mc.innerHTML = chipRowHtml(MUSCLES, exFilterMuscle, 'setExFilter', 'muscle');
       const ec = document.getElementById('exEquipChips');
-      if (ec) ec.innerHTML = chipRowHtml(EQUIPMENT, exFilterEquip, 'setExFilter', 'equip');
+      if (ec) ec.innerHTML = chipRowHtml(EQUIPMENT_FILTERS, exFilterEquip, 'setExFilter', 'equip');
+    }
+
+    /* P2-22 (owner 2026-12-08: "Add the parallel to the equipment filter"):
+       the filter rows get a Parallettes chip after Bodyweight. It matches
+       every move whose calisthenics gear is parallettes (ladder steps, drills
+       and alternatives); the stored equipment field is not changed. */
+    const EQUIPMENT_FILTERS = EQUIPMENT.slice(0, EQUIPMENT.indexOf('Bodyweight') + 1).concat(['Parallettes'], EQUIPMENT.slice(EQUIPMENT.indexOf('Bodyweight') + 1));
+    let parallettesIdsCache = null;
+    function parallettesIds() {
+      if (parallettesIdsCache) return parallettesIdsCache;
+      const ids = {};
+      const add = x => { if (x && x.ex && Array.isArray(x.gear) && x.gear.indexOf('parallettes') >= 0) ids[x.ex] = true; };
+      CALI_LADDERS.forEach(l => {
+        l.steps.forEach(st => { add(st); (st.alts || []).forEach(add); });
+        (l.drills || []).forEach(add);
+      });
+      parallettesIdsCache = ids;
+      return ids;
+    }
+    function exMatchesEquip(e, equip) {
+      if (equip === 'Parallettes') return !!parallettesIds()[e && e.id];
+      return (e.equipment || 'Other') === equip;
     }
 
     /* Shared filter: search matches name, muscle or equipment; a muscle chip
@@ -10935,7 +10957,7 @@
           const p = exPrimary(e);
           if (p !== muscle && (e.secondary || []).indexOf(muscle) < 0) return false;
         }
-        if (equip && (e.equipment || 'Other') !== equip) return false;
+        if (equip && !exMatchesEquip(e, equip)) return false;
         if (query) {
           const hay = (e.name + ' ' + exPrimary(e) + ' ' + (e.equipment || '')).toLowerCase();
           if (hay.indexOf(query) < 0) return false;
@@ -11663,7 +11685,7 @@
       const mc = document.getElementById('pickerMuscleChips');
       if (mc) mc.innerHTML = chipRowHtml(MUSCLES, pickerFilterMuscle, 'setPickerFilter', 'muscle');
       const ec = document.getElementById('pickerEquipChips');
-      if (ec) ec.innerHTML = chipRowHtml(EQUIPMENT, pickerFilterEquip, 'setPickerFilter', 'equip');
+      if (ec) ec.innerHTML = chipRowHtml(EQUIPMENT_FILTERS, pickerFilterEquip, 'setPickerFilter', 'equip');
       const swapSectionEl = document.getElementById('pickerSwapSection');
       if (swapSectionEl) {
         if (pickerTarget === 'replace' && activeWorkout && replaceTargetIdx !== null && activeWorkout.exercises[replaceTargetIdx]) {
