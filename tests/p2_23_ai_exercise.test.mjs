@@ -136,3 +136,24 @@ describe('P2-23 a photo or video of the move', () => {
     assert.equal(typeof api.aiExUserContent('x', []), 'string');
   });
 });
+
+describe('P2-23 owner rule: every picture is checked, a wrong one is drawn again', () => {
+  it('the check sends the picture with the move and reads ok or the problem', async () => {
+    const replies = [{ ok: false, problem: 'head below the bars' }, { ok: true, problem: '' }, 'garbage'];
+    const sent = [];
+    const fetch = async (url, opts) => { sent.push(JSON.parse(opts.body)); const r = replies.shift(); return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: typeof r === 'string' ? r : JSON.stringify(r) } }] }) }; };
+    const app = createApp({ fetch });
+    const api = app.api;
+    app.el('aiExKey').value = 'sk-or-test';
+    api.aiExSaveKeys();
+    const d = { name: 'L-Sit to Handstand', start: 'L-sit', end: 'handstand', howto: { setup: 'a', move: 'b', avoid: 'c' }, pic: PIC };
+    const first = await api.aiExCheckPicture(d);
+    assert.equal(first.ok, false);
+    assert.equal(first.problem, 'head below the bars');
+    assert.equal(sent[0].messages[1].content[1].image_url.url, PIC, 'the picture itself is checked');
+    assert.ok(/facing the same way/.test(sent[0].messages[0].content));
+    assert.equal((await api.aiExCheckPicture(d)).ok, true);
+    assert.equal((await api.aiExCheckPicture(d)).ok, false, 'an unreadable check never passes');
+    assert.equal(api.AI_EX_PIC_TRIES, 3);
+  });
+});

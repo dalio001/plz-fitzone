@@ -76,6 +76,12 @@ Every agent working on this project must follow this protocol:
 - Use conventional commit messages when a commit is requested: `feat:`, `fix:`, `refactor:`, `docs:`, `chore:`.
 - Do not commit, push, deploy, or contact users as an automatic consequence of creating roadmap documents.
 
+## Exercise pictures (owner rule, 2026-12-08)
+
+- Agents make exercise pictures in Google Flow only (free, house style), always with the owner's avatar picture as reference: same person, same room, only the exercise changes. OpenRouter is only for the owner's in-app exercise maker.
+- **Check every picture before it is published:** start left / end right, the body facing the same way in both panels, the move going in the right direction, correct form (e.g. a handstand is stacked over the hands, head above the bars), equipment in the right place, normal hands and feet.
+- **If it is wrong, make it again** with a clearer prompt and check again. Never publish a wrong picture; no picture is better than a wrong one. Show the owner the picks before they go live.
+
 ## Product invariants
 
 - Match the usability of the Hevy reference workflows while developing an original product name, visual identity, and owned or licensed assets.

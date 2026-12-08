@@ -12321,26 +12321,57 @@
         + exerciseHowtoHtml({ id: 'ai_preview', name: d.name, custom: true, howto: d.howto });
     }
 
+    /* Owner rule 2026-12-08: every picture is checked before it is used; a
+       wrong one is drawn again (2 more tries at most) and never saved. */
+    const AI_EX_PIC_TRIES = 3;
+
+    function aiExCheckPrompt(d) {
+      return [{ role: 'system', content: 'You check one exercise instruction picture for a workout app. Answer with ONE JSON object only: {"ok": true or false, "problem": "short reason if not ok, else empty"}. '
+        + 'It is ok only if ALL are true: two panels side by side, LEFT = start and RIGHT = end of the described exercise; the same man in both panels facing the same way; the body position in each panel matches the description and is correct, safe form (for example a handstand is stacked straight over the hands with the head between the arms, arms straight when they should be); the movement goes in the right direction; the equipment is the described one and in the right place; normal hands and feet; no text or labels.' },
+        { role: 'user', content: [
+          { type: 'text', text: 'Exercise: ' + d.name + '\nStart: ' + d.start + '\nEnd: ' + d.end + '\nSteps: ' + d.howto.setup + ' ' + d.howto.move },
+          { type: 'image_url', image_url: { url: d.pic } }
+        ] }];
+    }
+
+    async function aiExCheckPicture(d) {
+      const data = await aiExCall({ model: aiExGetModels().text, temperature: 0, response_format: { type: 'json_object' }, messages: aiExCheckPrompt(d) });
+      const text = data && data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
+      const o = aiExParseJson(typeof text === 'string' ? text : '');
+      if (!o || typeof o.ok !== 'boolean') return { ok: false, problem: 'the check could not be read' };
+      return { ok: o.ok, problem: typeof o.problem === 'string' ? o.problem.slice(0, 200) : '' };
+    }
+
     async function aiExMakePicture() {
       const d = aiExDraft;
       if (!d || aiExBusy) return;
       aiExBusy = true;
       d.picError = false;
-      aiExStatus('Drawing the picture… (about 20 s)');
+      d.pic = null;
+      let fix = '';
       try {
         let ref = null;
         try { ref = await aiExBlobToDataUrl(await (await fetch(AI_EX_REFERENCE)).blob()); } catch (e) { ref = null; }
-        const content = [{ type: 'text', text: aiExImagePrompt(d) }];
-        if (ref) content.push({ type: 'image_url', image_url: { url: ref } });
-        const data = await aiExCall({ model: aiExGetModels().image, modalities: ['image', 'text'], messages: [{ role: 'user', content: content }] });
-        const msg = data && data.choices && data.choices[0] && data.choices[0].message;
-        const url = msg && msg.images && msg.images[0] && msg.images[0].image_url && msg.images[0].image_url.url;
-        if (!url) throw new Error('No picture came back. Try again.');
-        d.pic = await aiExShrink(url);
-        aiExStatus('Done. Check the fields below, then tap Save Exercise.');
+        for (let t = 1; t <= AI_EX_PIC_TRIES; t++) {
+          aiExStatus(t === 1 ? 'Drawing the picture… (about 20 s)' : 'The picture was not right (' + fix + '). Drawing it again… (' + t + ' of ' + AI_EX_PIC_TRIES + ')');
+          const content = [{ type: 'text', text: aiExImagePrompt(d) + (fix ? ' Fix this mistake from the last try: ' + fix + '.' : '') }];
+          if (ref) content.push({ type: 'image_url', image_url: { url: ref } });
+          const data = await aiExCall({ model: aiExGetModels().image, modalities: ['image', 'text'], messages: [{ role: 'user', content: content }] });
+          const msg = data && data.choices && data.choices[0] && data.choices[0].message;
+          const url = msg && msg.images && msg.images[0] && msg.images[0].image_url && msg.images[0].image_url.url;
+          if (!url) { fix = 'no picture came back'; continue; }
+          const pic = await aiExShrink(url);
+          aiExStatus('Checking the picture…');
+          const check = await aiExCheckPicture({ name: d.name, start: d.start, end: d.end, howto: d.howto, pic: pic });
+          if (check.ok) { d.pic = pic; break; }
+          fix = check.problem || 'wrong position';
+        }
+        if (!d.pic) throw new Error('After ' + AI_EX_PIC_TRIES + ' tries the picture was still not right (' + fix + '). It is not used.');
+        aiExStatus('Done. The picture was checked. Look over the fields below, then tap Save Exercise.');
       } catch (e) {
+        d.pic = null;
         d.picError = true;
-        aiExStatus('The steps are ready, but the picture failed: ' + (e && e.message ? e.message : 'error') + ' You can still save.', true);
+        aiExStatus('The steps are ready, but the picture failed: ' + (e && e.message ? e.message : 'error') + ' You can still save, or try the picture again.', true);
       }
       aiExBusy = false;
       aiExRenderPreview();
