@@ -128,3 +128,33 @@ describe('P2-23 saved data stays safe', () => {
     assert.equal(api.isCustomPic('data:image/svg+xml;base64,AAAA'), false);
   });
 });
+
+describe('P2-23 a picture that finishes after Save still reaches the exercise', () => {
+  it('Save during drawing remembers the exercise; the late picture is put on it', () => {
+    const app = createApp({ fetch: async () => ({ ok: false, status: 500, json: async () => ({}) }) });
+    const api = app.api;
+    api.openCustomExModal();
+    app.el('newExName').value = 'Wall Ball Chest Pass';
+    const d = api.aiExSanitize(ANSWER);
+    // the draft exists, the picture is still being drawn (no pic yet)
+    api.setAiExDraftForTest(d);
+    assert.equal(api.saveCustomExercise(), true);
+    const ex = api.state.exercises[0];
+    assert.ok(!ex.pic, 'saved without a picture for now');
+    assert.equal(d.savedId, ex.id, 'the draft remembers the saved exercise');
+    d.pic = PIC; // the picture finishes and passes the check
+    assert.equal(api.aiExPutLatePicture(d), true);
+    assert.equal(api.state.exercises[0].pic, PIC);
+  });
+
+  it('a custom exercise with steps but no picture offers Make picture in its detail sheet', () => {
+    const app = createApp();
+    const api = app.api;
+    api.state.exercises.unshift({ id: 'ex_77', name: 'Wall Ball', equipment: 'Other', muscle: 'Full body', primary: 'Full body', secondary: [], type: 'weight_reps', custom: true, fav: false, hidden: false, howto: { setup: 'a', move: 'b', avoid: 'c' } });
+    api.openExerciseDetail('ex_77');
+    assert.ok(app.el('exDetailBody').innerHTML.includes('Make picture'));
+    api.state.exercises[0].pic = PIC;
+    api.openExerciseDetail('ex_77');
+    assert.ok(!app.el('exDetailBody').innerHTML.includes('Make picture'));
+  });
+});

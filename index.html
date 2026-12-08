@@ -12300,36 +12300,66 @@
       return { ok: o.ok, problem: typeof o.problem === 'string' ? o.problem.slice(0, 200) : '' };
     }
 
-    async function aiExMakePicture() {
-      const d = aiExDraft;
+    /* Owner 2026-12-08: he saved before the picture was ready and the picture
+       never reached the exercise. Now the draft remembers the saved exercise and
+       a picture that finishes later is put on it (and only the open form shows
+       progress). */
+    function aiExPutLatePicture(d) {
+      if (!d || !d.savedId || !isCustomPic(d.pic)) return false;
+      const ex = (state.exercises || []).find(e => e.id === d.savedId);
+      if (!ex || !ex.custom) return false;
+      ex.pic = d.pic;
+      saveState();
+      try { renderExercisesTab(); } catch (e) {}
+      try { if (detailExId === ex.id) renderExerciseDetail(); } catch (e) {}
+      try { showRestToast('🖼️ Picture added to ' + ex.name); } catch (e) {}
+      return true;
+    }
+
+    /* A custom exercise with steps but no picture (e.g. saved before the picture
+       was ready) can get one from its detail sheet. */
+    function aiExPictureFor(exId) {
+      const ex = (state.exercises || []).find(e => e.id === exId);
+      const h = ex && ex.custom ? cleanCustomHowto(ex.howto) : null;
+      if (!ex || !h) return;
+      if (aiExBusy) { showRestToast('A picture is already being drawn. Wait a moment.'); return; }
+      showRestToast('🖼️ Drawing the picture for ' + ex.name + '… (about 30 s)');
+      const d = { name: ex.name, start: h.setup, end: h.move, howto: h, savedId: ex.id };
+      aiExMakePicture(d).then(() => { if (!isCustomPic(d.pic)) showRestToast('The picture could not be made right. Try again later.'); });
+    }
+
+    async function aiExMakePicture(draft) {
+      const d = draft || aiExDraft;
       if (!d || aiExBusy) return;
       aiExBusy = true;
+      const live = () => aiExDraft === d; // the form still shows this draft
+      const say = (m, err) => { if (live()) aiExStatus(m, err); };
       d.picError = false;
       d.pic = null;
       let fix = '';
       try {
         for (let t = 1; t <= AI_EX_PIC_TRIES; t++) {
-          aiExStatus(t === 1 ? 'Drawing the picture… (about 20 s)' : 'The picture was not right (' + fix + '). Drawing it again… (' + t + ' of ' + AI_EX_PIC_TRIES + ')');
+          say(t === 1 ? 'Drawing the picture… (about 20 s)' : 'The picture was not right (' + fix + '). Drawing it again… (' + t + ' of ' + AI_EX_PIC_TRIES + ')');
           const data = await aiExServer('draw', { name: d.name, start: d.start, end: d.end, fix: fix });
           const pic = await aiExShrink(data.image);
-          aiExStatus('Checking the picture…');
+          say('Checking the picture…');
           const check = await aiExCheckPicture({ name: d.name, start: d.start, end: d.end, howto: d.howto, pic: pic });
           if (check.ok) { d.pic = pic; break; }
           fix = check.problem || 'wrong position';
         }
         if (!d.pic) throw new Error('After ' + AI_EX_PIC_TRIES + ' tries the picture was still not right (' + fix + '). It is not used.');
-        aiExStatus('Done. The picture was checked. Look over the fields below, then tap Save Exercise.');
+        if (!aiExPutLatePicture(d)) say('Done. The picture was checked. Look over the fields below, then tap Save Exercise.');
       } catch (e) {
         d.pic = null;
         d.picError = true;
-        aiExStatus('The steps are ready, but the picture failed: ' + (e && e.message ? e.message : 'error') + ' You can still save, or try the picture again.', true);
+        say('The steps are ready, but the picture failed: ' + (e && e.message ? e.message : 'error') + ' You can still save, or try the picture again.', true);
       }
       aiExBusy = false;
-      aiExRenderPreview();
+      if (live()) aiExRenderPreview();
     }
 
     async function aiExGenerate() {
-      if (aiExBusy) return;
+      if (aiExBusy) { aiExStatus('Still drawing the last picture. Wait a few seconds and try again.', true); return; }
       const desc = (document.getElementById('aiExDesc').value || '').trim().slice(0, 600);
       if (desc.length < 8 && !aiExMedia.length) { aiExStatus('Describe the move in a few words, or add a photo or video.', true); return; }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) { aiExStatus('You are offline. Connect and try again.', true); return; }
@@ -12359,6 +12389,7 @@
     /* On Save: the steps and picture go on the exercise (the form fields win). */
     function aiExAttach(ex) {
       if (!aiExDraft || !ex) return;
+      aiExDraft.savedId = ex.id; // a picture still being drawn goes to this exercise
       ex.howto = cleanCustomHowto(aiExDraft.howto) || undefined;
       if (!ex.howto) delete ex.howto;
       if (isCustomPic(aiExDraft.pic)) ex.pic = aiExDraft.pic;
@@ -12851,6 +12882,7 @@
         <div style="display:flex; gap:var(--space-8); margin-top:var(--space-16); flex-wrap:wrap;">
           <button class="btn" style="flex:1; min-height:var(--control-min-height);" onclick="toggleFav('${ex.id}')">${ex.fav ? '★ Unfavourite' : '☆ Favourite'}</button>
           ${canEdit ? `<button class="btn" style="flex:1; min-height:var(--control-min-height);" onclick="openCustomExModal('${ex.id}')">✏️ Edit</button>` : ''}
+          ${canEdit && !isCustomPic(ex.pic) && cleanCustomHowto(ex.howto) ? `<button class="btn" style="flex:1; min-height:var(--control-min-height);" onclick="aiExPictureFor('${ex.id}')">🖼️ Make picture</button>` : ''}
           ${canEdit && !ex.hidden ? `<button class="btn btn-danger" style="flex:1; min-height:var(--control-min-height);" onclick="deleteExercise('${ex.id}')">🗑️ Delete</button>` : ''}
           ${ex.hidden ? `<button class="btn" style="flex:1; min-height:var(--control-min-height);" onclick="unhideExercise('${ex.id}')">Unhide</button>` : ''}
         </div>
