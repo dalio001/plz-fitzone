@@ -1534,7 +1534,7 @@
       </div>
       <div class="modal-body">
         <div class="ai-ex-box" id="aiExBox">
-          <div class="ai-ex-title">✨ Describe your move</div>
+          <div class="ai-ex-title" id="aiExTitle">✨ Describe your move</div>
           <div class="ai-ex-sub">Say what you do and with what, or add a photo or video. The app finds its real name (or gives it one), writes the steps and draws a checked picture.</div>
           <textarea id="aiExDesc" class="input-field" rows="3" maxlength="600" placeholder="e.g. I hold a backpack at my chest and squat with my heels on two books"></textarea>
           <label class="btn btn-block ai-ex-media-btn" for="aiExFile">📷 Add a photo or video of the move</label>
@@ -12071,7 +12071,7 @@
        (owner rule 2026-12-08). Nothing is saved until Save. */
     const AI_EX_API = '/api/ai-exercise';
     const AI_EX_PIC_TRIES = 3;
-    const AI_EX_GEAR = ['Bodyweight only', 'Dumbbells', 'Barbell', 'Kettlebell', 'Cable machine', 'Machines', 'Resistance band', 'Bench', 'Box or step', 'Pull-up bar', 'Dip bars', 'Parallettes', 'Rings', 'Foam roller', 'Chairs', 'Table', 'Towel', 'Backpack', 'Wall'];
+    const AI_EX_GEAR = ['Bodyweight only', 'Dumbbells', 'Barbell', 'Kettlebell', 'Medicine ball', 'Cable machine', 'Machines', 'Resistance band', 'Bench', 'Box or step', 'Pull-up bar', 'Dip bars', 'Parallettes', 'Rings', 'Foam roller', 'Chairs', 'Table', 'Towel', 'Backpack', 'Wall'];
     const AI_EX_GEAR_FROM_CALI = { bench: 'Bench', box: 'Box or step', bar: 'Pull-up bar', dipbars: 'Dip bars', parallettes: 'Parallettes', rings: 'Rings', roller: 'Foam roller', chairs: 'Chairs', table: 'Table', door: 'Towel', wall: 'Wall', band: 'Resistance band', weight: 'Backpack' };
     let aiExDraft = null;
     let aiExMedia = []; // still pictures (data URLs) from a photo or video of the move
@@ -12124,7 +12124,11 @@
       aiExMedia = [];
       aiExRenderMedia();
       const box = document.getElementById('aiExBox');
-      if (box) box.style.display = editingExId ? 'none' : '';
+      // Owner 2026-12-08: editing a custom exercise can describe it again
+      // ("this is not what I meant"); the new name, steps and picture replace the old ones on Save.
+      if (box) box.style.display = '';
+      const t = document.getElementById('aiExTitle');
+      if (t) t.textContent = editingExId ? '✨ Not right? Describe it again' : '✨ Describe your move';
       aiExStatus('');
       aiExRenderGear();
     }
@@ -12396,6 +12400,7 @@
     function aiExAttach(ex) {
       if (!aiExDraft || !ex) return;
       aiExDraft.savedId = ex.id; // a picture still being drawn goes to this exercise
+      if (!isCustomPic(aiExDraft.pic)) delete ex.pic; // the old picture showed the old move
       ex.howto = cleanCustomHowto(aiExDraft.howto) || undefined;
       if (!ex.howto) delete ex.howto;
       if (isCustomPic(aiExDraft.pic)) ex.pic = aiExDraft.pic;

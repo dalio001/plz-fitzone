@@ -158,3 +158,22 @@ describe('P2-23 a picture that finishes after Save still reaches the exercise', 
     assert.ok(!app.el('exDetailBody').innerHTML.includes('Make picture'));
   });
 });
+
+describe('P2-23 describe it again when editing ("this is not what I meant")', () => {
+  it('the box shows in Edit and the new name, steps replace the old; the old picture goes', async () => {
+    const calls = [];
+    const app = createApp({ fetch: serverFetch(calls), navigator: { onLine: true } });
+    const api = app.api;
+    api.state.exercises.unshift({ id: 'ex_mb', name: 'Medicine Ball Wall Chest Pass', equipment: 'Other', muscle: 'Full body', primary: 'Full body', secondary: [], type: 'weight_reps', custom: true, fav: false, hidden: false, howto: { setup: 'old', move: 'old', avoid: 'old' }, pic: PIC });
+    api.openCustomExModal('ex_mb');
+    assert.notEqual(app.el('aiExBox').style.display, 'none', 'box visible when editing');
+    assert.ok(/Describe it again/.test(app.el('aiExTitle').textContent));
+    app.el('aiExDesc').value = 'squat with a medicine ball and throw it up to the top of the wall, catch, squat again';
+    await api.aiExGenerate();
+    assert.equal(api.saveCustomExercise(), true);
+    const ex = api.state.exercises.find((e) => e.id === 'ex_mb');
+    assert.equal(ex.name, ANSWER.name);
+    assert.equal(ex.howto.move, ANSWER.move);
+    assert.ok(!ex.pic, 'the old picture of the old move is removed (a new one is added when ready)');
+  });
+});
