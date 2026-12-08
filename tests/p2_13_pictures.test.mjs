@@ -252,7 +252,7 @@ describe('P2-13 muscle body chart', () => {
     }
 
     // All 202 catalogue rows (100 + 151 calisthenics steps, P2-18) produce a valid chart, and every region used is drawn.
-    assert.equal(app.api.state.exercises.length, 315, 'catalogue size');
+    assert.equal(app.api.state.exercises.length, 321, 'catalogue size');
     for (const ex of app.api.state.exercises) {
       const levels = app.api.muscleChartLevels(ex);
       assert.ok(levels.primary.length > 0 || levels.secondary.length > 0, 'catalogue chart has data: ' + ex.id);

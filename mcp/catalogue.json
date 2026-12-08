@@ -1172,6 +1172,17 @@
       "type": "duration"
     },
     {
+      "id": "cx_archer_negative",
+      "name": "Archer Pull-Up Negative",
+      "equipment": "Bodyweight",
+      "muscle": "Back",
+      "primary": "Back",
+      "secondary": [
+        "Biceps"
+      ],
+      "type": "bodyweight_reps"
+    },
+    {
       "id": "cx_archer_pullup",
       "name": "Archer Pull-Up",
       "equipment": "Bodyweight",
@@ -1580,6 +1591,17 @@
         "Calves"
       ],
       "type": "duration"
+    },
+    {
+      "id": "cx_deficit_hspu_negative",
+      "name": "Deficit Handstand Push-Up Negative",
+      "equipment": "Bodyweight",
+      "muscle": "Shoulders",
+      "primary": "Shoulders",
+      "secondary": [
+        "Triceps"
+      ],
+      "type": "bodyweight_reps"
     },
     {
       "id": "cx_deficit_wall_hspu",
@@ -2202,6 +2224,17 @@
       "type": "duration"
     },
     {
+      "id": "cx_negative_chinup",
+      "name": "Negative Chin-Up",
+      "equipment": "Bodyweight",
+      "muscle": "Biceps",
+      "primary": "Biceps",
+      "secondary": [
+        "Back"
+      ],
+      "type": "bodyweight_reps"
+    },
+    {
       "id": "cx_negative_dip",
       "name": "Negative Dip",
       "equipment": "Bodyweight",
@@ -2224,6 +2257,17 @@
       "type": "bodyweight_reps"
     },
     {
+      "id": "cx_negative_pistol",
+      "name": "Negative Pistol Squat",
+      "equipment": "Bodyweight",
+      "muscle": "Quads",
+      "primary": "Quads",
+      "secondary": [
+        "Glutes"
+      ],
+      "type": "bodyweight_reps"
+    },
+    {
       "id": "cx_negative_pullup",
       "name": "Negative Pull-Up",
       "equipment": "Bodyweight",
@@ -2231,6 +2275,28 @@
       "primary": "Back",
       "secondary": [
         "Biceps"
+      ],
+      "type": "bodyweight_reps"
+    },
+    {
+      "id": "cx_negative_pushup",
+      "name": "Negative Push-Up",
+      "equipment": "Bodyweight",
+      "muscle": "Chest",
+      "primary": "Chest",
+      "secondary": [
+        "Triceps"
+      ],
+      "type": "bodyweight_reps"
+    },
+    {
+      "id": "cx_negative_ring_dip",
+      "name": "Negative Ring Dip",
+      "equipment": "Bodyweight",
+      "muscle": "Triceps",
+      "primary": "Triceps",
+      "secondary": [
+        "Chest"
       ],
       "type": "bodyweight_reps"
     },

@@ -90,3 +90,17 @@ describe('P2-22 Parallettes in the equipment filter', () => {
     assert.ok(app.el('pickerEquipChips').innerHTML.includes('Parallettes'));
   });
 });
+
+describe('P2-22 negatives (owner 2026-12-08: "Many exercises have negative version")', () => {
+  it('each hard pulling, pushing, dipping and squatting move has a slow-lowering version', () => {
+    const api = createApp().api;
+    const drill = (lid, ex) => api.CALI_LADDERS.find((l) => l.id === lid).drills.find((d) => d.ex === ex);
+    for (const [lid, ex] of [['push', 'cx_negative_pushup'], ['pull', 'cx_negative_chinup'], ['pull', 'cx_archer_negative'], ['dip', 'cx_negative_ring_dip'], ['legs', 'cx_negative_pistol'], ['hspu', 'cx_deficit_hspu_negative']]) {
+      const d = drill(lid, ex);
+      assert.ok(d && /down/.test(d.tempo), ex + ' is a drill with a lowering tempo');
+    }
+    const steps = new Set(api.CALI_LADDERS.flatMap((l) => l.steps.map((s) => s.ex)));
+    for (const ex of ['cx_negative_pullup', 'cx_negative_dip', 'cx_wall_hspu_negative', 'cx_free_hspu_negative', 'cx_one_arm_negative']) assert.ok(steps.has(ex), ex + ' stays a ladder step');
+    assert.ok(drill('hspu', 'cx_deficit_hspu_negative').gear.includes('parallettes'));
+  });
+});
