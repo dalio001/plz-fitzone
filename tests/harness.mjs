@@ -358,7 +358,7 @@ const EXPORT_SNIPPET = `;globalThis.__app = {
   openCaliProgress, caliGuideHtml, caliSessionsDone, caliEmomStart, caliEmomStop,
   CALI_COACH, normalizeCaliGoals, caliGymRoutines, caliRoutineFit, caliPickGymDays, caliCoachNotes, caliSkillItems,
   CALI_CARE, CALI_LADDER_VER, caliMapOldIndex, caliDrills, caliFindDrill, caliPassNeed, caliToggleCare, openCaliGear, saveCaliGear,
-  CALI_MOBILITY, caliFindMobility, caliMobilityMoves, caliMobilityStart, openCaliMobility, caliMobilityHtml, EXERCISE_PICTURES_LIST: EXERCISE_PICTURES, setExSection, setExMobArea, exKinds, setPickerKind, setPickerMobArea, EX_KINDS, PICTURE_PENDING, aiExSanitize, aiExParseJson, cleanCustomHowto, isCustomPic, aiExGenerate, aiExSaveKeys, aiExForgetKey, aiExGetKey, aiExGetModels, aiExAttach, aiExUserContent, aiExClearMedia, aiExCheckPicture, aiExCheckPrompt, AI_EX_PIC_TRIES, setAiExMedia: (m) => { aiExMedia = m; }, AI_EX_KEY_LS, AI_EX_REFERENCE, get aiExDraft() { return aiExDraft; },
+  CALI_MOBILITY, caliFindMobility, caliMobilityMoves, caliMobilityStart, openCaliMobility, caliMobilityHtml, EXERCISE_PICTURES_LIST: EXERCISE_PICTURES, setExSection, setExMobArea, exKinds, setPickerKind, setPickerMobArea, EX_KINDS, PICTURE_PENDING, aiExSanitize, aiExParseJson, cleanCustomHowto, isCustomPic, aiExGenerate, aiExAttach, aiExClearMedia, aiExCheckPicture, AI_EX_PIC_TRIES, setAiExMedia: (m) => { aiExMedia = m; }, get aiExDraft() { return aiExDraft; },
   caliApplyGoals, caliSwapSuggestions, caliLadder, caliFindStep, caliLinkPlan, caliResetRoutine, caliWorkoutList, editRoutine, openCaliGoals, caliMergePicks, caliGoalToggle, saveCaliGoals,
   ROUTINE_IMPORT, validateRoutineImport, formatRoutineImportErrors,
   decodeRoutineImportHash, renderRoutineImportPreview,

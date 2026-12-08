@@ -945,8 +945,6 @@
     .ai-ex-media img { width: 72px; height: 54px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
     .ai-ex-status { font-size: 13px; color: var(--text-sub); margin-top: 8px; line-height: 1.4; }
     .ai-ex-status.err { color: #f87171; }
-    .ai-ex-keys { margin-top: 10px; font-size: 13px; }
-    .ai-ex-keys summary { cursor: pointer; color: var(--text-sub); padding: 6px 0; }
     .ai-ex-same { font-size: 13px; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(250,204,21,0.12); }
   </style>
 </head>
@@ -1529,7 +1527,7 @@
       <div class="modal-body">
         <div class="ai-ex-box" id="aiExBox">
           <div class="ai-ex-title">✨ Describe your move</div>
-          <div class="ai-ex-sub">Say what you do and with what. The app finds its real name (or gives it one), writes the steps and draws a picture.</div>
+          <div class="ai-ex-sub">Say what you do and with what, or add a photo or video. The app finds its real name (or gives it one), writes the steps and draws a checked picture.</div>
           <textarea id="aiExDesc" class="input-field" rows="3" maxlength="600" placeholder="e.g. I hold a backpack at my chest and squat with my heels on two books"></textarea>
           <label class="btn btn-block ai-ex-media-btn" for="aiExFile">📷 Add a photo or video of the move</label>
           <input type="file" id="aiExFile" accept="image/*,video/*" style="display:none;" onchange="aiExPickMedia(this)">
@@ -1539,19 +1537,6 @@
           <button class="btn btn-primary btn-block" id="aiExBtn" style="min-height:48px;" onclick="aiExGenerate()">✨ Make the exercise</button>
           <div id="aiExStatus" class="ai-ex-status" role="status" aria-live="polite"></div>
           <div id="aiExPreview"></div>
-          <details id="aiExKeyBox" class="ai-ex-keys">
-            <summary>OpenRouter key and models</summary>
-            <input type="password" id="aiExKey" class="input-field" placeholder="sk-or-..." autocomplete="off" spellcheck="false">
-            <label style="font-size:12px; color:var(--text-sub);">Text model</label>
-            <input type="text" id="aiExTextModel" class="input-field" spellcheck="false">
-            <label style="font-size:12px; color:var(--text-sub);">Image model</label>
-            <input type="text" id="aiExImageModel" class="input-field" spellcheck="false">
-            <div style="display:flex; gap:8px;">
-              <button class="btn btn-primary" style="flex:2;" onclick="aiExSaveKeys()">Save</button>
-              <button class="btn" style="flex:1;" onclick="aiExForgetKey()">Remove key</button>
-            </div>
-            <div class="ai-ex-sub" style="margin-top:6px;">Kept only on this phone. Never in backups, sync or the AI connector. Each use is billed to your OpenRouter account.</div>
-          </details>
         </div>
         <input type="text" id="newExName" class="input-field" placeholder="Exercise Name (e.g. Incline Cable Fly)" maxlength="80">
         <label style="font-size:13px; color:var(--text-sub);">Equipment</label>
@@ -11998,22 +11983,18 @@
       document.getElementById('customExModal').classList.add('open');
     }
 
-    /* P2-23 AI exercise maker. The owner describes a move and the equipment
-       he has; his own OpenRouter key (localStorage, outside state: never in
-       backups, sync or the AI connector) calls a text model for the entry and
-       an image model for one start/end picture. The house reference picture
-       (same character, same room) is sent with every image request, so only
-       the exercise changes. Nothing is saved until he taps Save. */
-    const AI_EX_KEY_LS = 'plz_openrouter_key';
-    const AI_EX_MODELS_LS = 'plz_openrouter_models';
-    const AI_EX_DEFAULT_TEXT = 'google/gemini-3.8-flash';
-    const AI_EX_DEFAULT_IMAGE = 'google/gemini-nano-banana-2.1';
-    const AI_EX_REFERENCE = './assets/exercises/cx_lsit.webp';
-    const AI_EX_URL = 'https://openrouter.ai/api/v1/chat/completions';
+    /* P2-23 / P2-24 AI exercise maker, for everyone. The user describes a move
+       (text, or a photo / video: a video becomes 4 frames) and the equipment
+       they have. The app's own server (/api/ai-exercise) holds the owner's
+       OpenRouter key, writes the prompts and has per-person limits; nobody
+       needs a key. Every picture is checked and a wrong one is drawn again
+       (owner rule 2026-12-08). Nothing is saved until Save. */
+    const AI_EX_API = '/api/ai-exercise';
+    const AI_EX_PIC_TRIES = 3;
     const AI_EX_GEAR = ['Bodyweight only', 'Dumbbells', 'Barbell', 'Kettlebell', 'Cable machine', 'Machines', 'Resistance band', 'Bench', 'Box or step', 'Pull-up bar', 'Dip bars', 'Parallettes', 'Rings', 'Foam roller', 'Chairs', 'Table', 'Towel', 'Backpack', 'Wall'];
     const AI_EX_GEAR_FROM_CALI = { bench: 'Bench', box: 'Box or step', bar: 'Pull-up bar', dipbars: 'Dip bars', parallettes: 'Parallettes', rings: 'Rings', roller: 'Foam roller', chairs: 'Chairs', table: 'Table', door: 'Towel', wall: 'Wall', band: 'Resistance band', weight: 'Backpack' };
     let aiExDraft = null;
-    let aiExMedia = []; // P2-23: still pictures (data URLs) from a photo or video of the move
+    let aiExMedia = []; // still pictures (data URLs) from a photo or video of the move
     let aiExGearOn = [];
     let aiExBusy = false;
 
@@ -12029,49 +12010,6 @@
 
     function isCustomPic(p) {
       return typeof p === 'string' && p.length <= 120000 && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(p);
-    }
-
-    function aiExGetKey() {
-      try { return String(localStorage.getItem(AI_EX_KEY_LS) || '').trim(); } catch (e) { return ''; }
-    }
-
-    function aiExGetModels() {
-      let m = {};
-      try { m = JSON.parse(localStorage.getItem(AI_EX_MODELS_LS) || '{}') || {}; } catch (e) { m = {}; }
-      const ok = v => typeof v === 'string' && /^[a-z0-9._:\/-]{3,100}$/i.test(v.trim());
-      return { text: ok(m.text) ? m.text.trim() : AI_EX_DEFAULT_TEXT, image: ok(m.image) ? m.image.trim() : AI_EX_DEFAULT_IMAGE };
-    }
-
-    function aiExSaveKeys() {
-      const key = document.getElementById('aiExKey').value.trim();
-      const m = { text: document.getElementById('aiExTextModel').value.trim(), image: document.getElementById('aiExImageModel').value.trim() };
-      try {
-        if (key) localStorage.setItem(AI_EX_KEY_LS, key);
-        localStorage.setItem(AI_EX_MODELS_LS, JSON.stringify(m));
-      } catch (e) {}
-      document.getElementById('aiExKey').value = '';
-      aiExRenderKeyBox();
-      aiExStatus(aiExGetKey() ? 'Key saved on this phone.' : 'Add your OpenRouter key first.');
-    }
-
-    function aiExForgetKey() {
-      try { localStorage.removeItem(AI_EX_KEY_LS); } catch (e) {}
-      document.getElementById('aiExKey').value = '';
-      aiExRenderKeyBox();
-      aiExStatus('Key removed from this phone.');
-    }
-
-    function aiExRenderKeyBox() {
-      const m = aiExGetModels();
-      const has = !!aiExGetKey();
-      const k = document.getElementById('aiExKey');
-      if (k) k.placeholder = has ? 'Key saved ✓ (type a new one to replace it)' : 'sk-or-...';
-      const t = document.getElementById('aiExTextModel');
-      if (t) t.value = m.text;
-      const i = document.getElementById('aiExImageModel');
-      if (i) i.value = m.image;
-      const box = document.getElementById('aiExKeyBox');
-      if (box && !has) box.open = true;
     }
 
     function aiExStatus(msg, isErr) {
@@ -12095,6 +12033,8 @@
 
     function aiExReset() {
       aiExDraft = null;
+      // P2-24: an old personal key from P2-23 is not used any more; never keep it.
+      try { localStorage.removeItem('plz_openrouter_key'); localStorage.removeItem('plz_openrouter_models'); } catch (e) {}
       const have = (state.cali && Array.isArray(state.cali.gear)) ? state.cali.gear : [];
       aiExGearOn = ['Bodyweight only'].concat(have.map(g => AI_EX_GEAR_FROM_CALI[g]).filter(Boolean)).filter((g, i, a) => a.indexOf(g) === i);
       const d = document.getElementById('aiExDesc');
@@ -12107,7 +12047,6 @@
       if (box) box.style.display = editingExId ? 'none' : '';
       aiExStatus('');
       aiExRenderGear();
-      aiExRenderKeyBox();
     }
 
     function aiExRenderMedia() {
@@ -12215,53 +12154,12 @@
       try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { return null; }
     }
 
-    async function aiExCall(body) {
-      const res = await fetch(AI_EX_URL, {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + aiExGetKey(), 'Content-Type': 'application/json', 'X-Title': 'PLZ Train' },
-        body: JSON.stringify(body)
-      });
+    async function aiExServer(step, payload) {
+      const res = await fetch(AI_EX_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ step: step }, payload)) });
       let data = null;
       try { data = await res.json(); } catch (e) {}
-      if (!res.ok) {
-        const msg = data && data.error && data.error.message ? String(data.error.message).slice(0, 160) : 'HTTP ' + res.status;
-        throw new Error(res.status === 401 ? 'The key was refused (' + msg + ').' : res.status === 402 ? 'Not enough OpenRouter credit.' : msg);
-      }
+      if (!res.ok || !data || !data.ok) throw new Error(data && data.error ? String(data.error).slice(0, 200) : 'The exercise maker is not reachable (' + res.status + ').');
       return data;
-    }
-
-    function aiExTextPrompt(desc, gear) {
-      const names = (state.exercises || []).filter(e => e && !e.hidden).map(e => e.name).join('; ');
-      return [
-        { role: 'system', content: 'You are a strength and mobility coach filling in one exercise card for a workout app. Answer with ONE JSON object only, no other text. Fields: '
-          + '"known" (true if this movement already has an established name in training), '
-          + '"name" (the real established name if known, otherwise a short clear original name, max 6 words, Title Case), '
-          + '"same_as" (the exact name from the app list below if it is the same movement, else ""), '
-          + '"equipment" (one of: ' + EQUIPMENT.join(', ') + '), '
-          + '"primary" (one of: ' + MUSCLES.join(', ') + '), '
-          + '"secondary" (0 to 2 of the same muscle list), '
-          + '"type" (weight_reps if extra load is lifted, bodyweight_reps for bodyweight reps, assisted if a band or machine helps, duration for a hold or timed stretch), '
-          + '"setup", "move", "avoid" (each one plain sentence, max 25 words: the start position, the movement, the most common mistake), '
-          + '"image_start" and "image_end" (the body position in the first and last moment, for an illustrator, max 40 words each, naming the equipment). '
-          + 'Use only the equipment the user has. Keep it safe and simple; no medical advice. App list: ' + names },
-        { role: 'user', content: aiExUserContent(desc, gear) }
-      ];
-    }
-
-    function aiExUserContent(desc, gear) {
-      const text = 'My move: ' + (desc || '(see the pictures)') + '\nEquipment I have: ' + (gear.length ? gear.join(', ') : 'bodyweight only')
-        + (aiExMedia.length ? '\nThe ' + (aiExMedia.length > 1 ? aiExMedia.length + ' pictures are frames from a video of me doing it, in order.' : 'picture shows me doing it.') + ' Name and describe the movement you see.' : '');
-      if (!aiExMedia.length) return text;
-      return [{ type: 'text', text: text }].concat(aiExMedia.map(u => ({ type: 'image_url', image_url: { url: u } })));
-    }
-
-    function aiExImagePrompt(d) {
-      return 'Wide 16:9 exercise instruction picture, two panels side by side separated by a thin light vertical gap. Use the reference image for the character and the room: '
-        + 'the SAME person (same face, short dark hair and beard, same 3D animated style, same lime-green t-shirt with "PLZ Train" on the chest, same dark navy ankle-length training pants, same white shoes) '
-        + 'and the SAME place (plain dark grey wall, dark rubber floor, soft even light). Only the exercise changes. '
-        + 'Exercise: ' + d.name + '. LEFT panel = START position: ' + d.start + '. RIGHT panel = END position: ' + d.end + '. '
-        + 'Correct safe technique, anatomically correct body, realistic hands with five fingers, only the equipment needed, drawn solid and realistic. '
-        + 'No text, no numbers, no arrows, no labels, no logos except the t-shirt print, no other people.';
     }
 
     function aiExBlobToDataUrl(blob) {
@@ -12321,23 +12219,9 @@
         + exerciseHowtoHtml({ id: 'ai_preview', name: d.name, custom: true, howto: d.howto });
     }
 
-    /* Owner rule 2026-12-08: every picture is checked before it is used; a
-       wrong one is drawn again (2 more tries at most) and never saved. */
-    const AI_EX_PIC_TRIES = 3;
-
-    function aiExCheckPrompt(d) {
-      return [{ role: 'system', content: 'You check one exercise instruction picture for a workout app. Answer with ONE JSON object only: {"ok": true or false, "problem": "short reason if not ok, else empty"}. '
-        + 'It is ok only if ALL are true: two panels side by side, LEFT = start and RIGHT = end of the described exercise; the same man in both panels facing the same way; the body position in each panel matches the description and is correct, safe form (for example a handstand is stacked straight over the hands with the head between the arms, arms straight when they should be); the movement goes in the right direction; the equipment is the described one and in the right place; normal hands and feet; no text or labels.' },
-        { role: 'user', content: [
-          { type: 'text', text: 'Exercise: ' + d.name + '\nStart: ' + d.start + '\nEnd: ' + d.end + '\nSteps: ' + d.howto.setup + ' ' + d.howto.move },
-          { type: 'image_url', image_url: { url: d.pic } }
-        ] }];
-    }
-
     async function aiExCheckPicture(d) {
-      const data = await aiExCall({ model: aiExGetModels().text, temperature: 0, response_format: { type: 'json_object' }, messages: aiExCheckPrompt(d) });
-      const text = data && data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
-      const o = aiExParseJson(typeof text === 'string' ? text : '');
+      const data = await aiExServer('check', { name: d.name, start: d.start, end: d.end, steps: d.howto.setup + ' ' + d.howto.move, pic: d.pic });
+      const o = aiExParseJson(typeof data.content === 'string' ? data.content : '');
       if (!o || typeof o.ok !== 'boolean') return { ok: false, problem: 'the check could not be read' };
       return { ok: o.ok, problem: typeof o.problem === 'string' ? o.problem.slice(0, 200) : '' };
     }
@@ -12350,17 +12234,10 @@
       d.pic = null;
       let fix = '';
       try {
-        let ref = null;
-        try { ref = await aiExBlobToDataUrl(await (await fetch(AI_EX_REFERENCE)).blob()); } catch (e) { ref = null; }
         for (let t = 1; t <= AI_EX_PIC_TRIES; t++) {
           aiExStatus(t === 1 ? 'Drawing the picture… (about 20 s)' : 'The picture was not right (' + fix + '). Drawing it again… (' + t + ' of ' + AI_EX_PIC_TRIES + ')');
-          const content = [{ type: 'text', text: aiExImagePrompt(d) + (fix ? ' Fix this mistake from the last try: ' + fix + '.' : '') }];
-          if (ref) content.push({ type: 'image_url', image_url: { url: ref } });
-          const data = await aiExCall({ model: aiExGetModels().image, modalities: ['image', 'text'], messages: [{ role: 'user', content: content }] });
-          const msg = data && data.choices && data.choices[0] && data.choices[0].message;
-          const url = msg && msg.images && msg.images[0] && msg.images[0].image_url && msg.images[0].image_url.url;
-          if (!url) { fix = 'no picture came back'; continue; }
-          const pic = await aiExShrink(url);
+          const data = await aiExServer('draw', { name: d.name, start: d.start, end: d.end, fix: fix });
+          const pic = await aiExShrink(data.image);
           aiExStatus('Checking the picture…');
           const check = await aiExCheckPicture({ name: d.name, start: d.start, end: d.end, howto: d.howto, pic: pic });
           if (check.ok) { d.pic = pic; break; }
@@ -12381,17 +12258,16 @@
       if (aiExBusy) return;
       const desc = (document.getElementById('aiExDesc').value || '').trim().slice(0, 600);
       if (desc.length < 8 && !aiExMedia.length) { aiExStatus('Describe the move in a few words, or add a photo or video.', true); return; }
-      if (!aiExGetKey()) { aiExRenderKeyBox(); document.getElementById('aiExKeyBox').open = true; aiExStatus('Add your OpenRouter key first (below).', true); return; }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) { aiExStatus('You are offline. Connect and try again.', true); return; }
       aiExBusy = true;
       const btn = document.getElementById('aiExBtn');
       if (btn) btn.disabled = true;
       aiExStatus('Finding the name and writing the steps…');
       try {
-        const data = await aiExCall({ model: aiExGetModels().text, temperature: 0.3, response_format: { type: 'json_object' }, messages: aiExTextPrompt(desc, aiExGearOn.slice()) });
-        const text = data && data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
-        const d = aiExSanitize(aiExParseJson(typeof text === 'string' ? text : ''));
-        if (!d) throw new Error('The answer could not be read. Try again or reword the move.');
+        const names = (state.exercises || []).filter(e => e && !e.hidden).map(e => e.name);
+        const data = await aiExServer('describe', { desc: desc, gear: aiExGearOn.slice(), names: names, media: aiExMedia.slice() });
+        const d = aiExSanitize(aiExParseJson(typeof data.content === 'string' ? data.content : ''));
+        if (!d) throw new Error('That does not look like an exercise, or the answer could not be read. Try other words.');
         if (!d.start) d.start = d.howto.setup;
         if (!d.end) d.end = d.howto.move;
         aiExDraft = d;

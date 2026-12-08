@@ -1,5 +1,8 @@
 {
   "functions": {
-    "api/**/*.js": { "includeFiles": "mcp/**" }
+    "api/**/*.js": {
+      "includeFiles": "{mcp/**,assets/exercises/cx_lsit.webp}",
+      "maxDuration": 60
+    }
   }
 }
