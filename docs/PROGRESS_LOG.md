@@ -2,6 +2,13 @@
 
 Newest first. Product direction: [MASTER_PLAN.md](MASTER_PLAN.md). Governance: [../AGENTS.md](../AGENTS.md).
 
+## 2026-12-08 — Three exercise kinds, foam roller and parallette moves (P2-22)
+
+- Owner: divide exercises into mobility, calisthenics and bodybuilding; add foam roller mobility and parallette calisthenics ("like L-sit to handstand", "V pose").
+- One kind per exercise (Bodybuilding / Calisthenics / Mobility) in the Exercises tab and in the routine/workout picker; Mobility shows body-area chips.
+- Foam roller: new gear + mobility area (9 moves). Parallettes: 10 moves as ladder drills or alternatives. 19 own-wording how-tos; pictures pending.
+- Tests: tests/p2_22_exercise_kinds.test.mjs; catalogue 296 → 315; 599 tests pass.
+
 ## 2026-11-11 — Mobility by body area + pictures for the P2-20 moves (P2-21)
 
 - Owner: mobility was missing; "another sub-category with the body parts just for mobility", and generate the photos.

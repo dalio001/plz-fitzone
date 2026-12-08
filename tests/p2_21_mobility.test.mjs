@@ -8,11 +8,11 @@ import { createApp } from './harness.mjs';
 const GEAR = ['floor', 'wall', 'box', 'bench', 'bar', 'band'];
 
 describe('P2-21 mobility areas', () => {
-  it('ten body areas, every move a real exercise with a how-to and a picture', () => {
+  it('eleven body areas (P2-22 adds the foam roller), every move a real exercise with a how-to and a picture', () => {
     const app = createApp();
     const api = app.api;
     const areas = api.CALI_MOBILITY.map((a) => a.id);
-    assert.deepEqual([...areas], ['neck', 'shoulders', 'wrists', 'upper_back', 'lower_back', 'hips', 'hamstrings', 'hip_flexors', 'knees', 'ankles']);
+    assert.deepEqual([...areas], ['neck', 'shoulders', 'wrists', 'upper_back', 'lower_back', 'hips', 'hamstrings', 'hip_flexors', 'knees', 'ankles', 'foam_roller']);
     const seen = new Set();
     for (const a of api.CALI_MOBILITY) {
       assert.ok(a.moves.length >= 4, a.id + ' has at least 4 moves');
@@ -21,7 +21,7 @@ describe('P2-21 mobility areas', () => {
         seen.add(m.ex);
         assert.ok(api.DEFAULT_EXERCISES.some((e) => e.id === m.ex), m.ex + ' in catalogue');
         assert.ok(api.CALI_HOWTO[m.ex] || m.ex === 'ex44', m.ex + ' how-to');
-        assert.ok(api.EXERCISE_PICTURES_LIST.includes(m.ex), m.ex + ' picture');
+        assert.ok(api.EXERCISE_PICTURES_LIST.includes(m.ex) || (api.PICTURE_PENDING || []).includes(m.ex), m.ex + ' picture');
         assert.ok(m.lo <= m.hi && m.sets >= 1, m.ex + ' target');
       }
     }

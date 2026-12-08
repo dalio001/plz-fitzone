@@ -2107,6 +2107,17 @@
       "type": "bodyweight_reps"
     },
     {
+      "id": "cx_lsit_to_handstand",
+      "name": "L-Sit to Handstand",
+      "equipment": "Bodyweight",
+      "muscle": "Shoulders",
+      "primary": "Shoulders",
+      "secondary": [
+        "Core"
+      ],
+      "type": "bodyweight_reps"
+    },
+    {
       "id": "cx_lsit_to_tuck_planche",
       "name": "L-Sit to Tuck Planche",
       "equipment": "Bodyweight",
@@ -2312,6 +2323,105 @@
       "type": "duration"
     },
     {
+      "id": "cx_pbar_frog_stand",
+      "name": "Parallette Frog Stand",
+      "equipment": "Bodyweight",
+      "muscle": "Shoulders",
+      "primary": "Shoulders",
+      "secondary": [
+        "Core"
+      ],
+      "type": "duration"
+    },
+    {
+      "id": "cx_pbar_handstand",
+      "name": "Parallette Handstand",
+      "equipment": "Bodyweight",
+      "muscle": "Shoulders",
+      "primary": "Shoulders",
+      "secondary": [
+        "Core"
+      ],
+      "type": "duration"
+    },
+    {
+      "id": "cx_pbar_pike_pushup",
+      "name": "Parallette Pike Push-Up",
+      "equipment": "Bodyweight",
+      "muscle": "Shoulders",
+      "primary": "Shoulders",
+      "secondary": [
+        "Triceps"
+      ],
+      "type": "bodyweight_reps"
+    },
+    {
+      "id": "cx_pbar_planche_lean",
+      "name": "Parallette Planche Lean",
+      "equipment": "Bodyweight",
+      "muscle": "Shoulders",
+      "primary": "Shoulders",
+      "secondary": [
+        "Core"
+      ],
+      "type": "duration"
+    },
+    {
+      "id": "cx_pbar_pushup",
+      "name": "Parallette Deep Push-Up",
+      "equipment": "Bodyweight",
+      "muscle": "Chest",
+      "primary": "Chest",
+      "secondary": [
+        "Triceps"
+      ],
+      "type": "bodyweight_reps"
+    },
+    {
+      "id": "cx_pbar_support_shrug",
+      "name": "Parallette Support Shrug",
+      "equipment": "Bodyweight",
+      "muscle": "Shoulders",
+      "primary": "Shoulders",
+      "secondary": [
+        "Triceps"
+      ],
+      "type": "bodyweight_reps"
+    },
+    {
+      "id": "cx_pbar_swing_through",
+      "name": "Parallette Swing-Through",
+      "equipment": "Bodyweight",
+      "muscle": "Core",
+      "primary": "Core",
+      "secondary": [
+        "Shoulders"
+      ],
+      "type": "bodyweight_reps"
+    },
+    {
+      "id": "cx_pbar_tuck_lsit_raise",
+      "name": "Parallette Tuck to L-Sit",
+      "equipment": "Bodyweight",
+      "muscle": "Core",
+      "primary": "Core",
+      "secondary": [
+        "Triceps"
+      ],
+      "type": "bodyweight_reps"
+    },
+    {
+      "id": "cx_pbar_tuck_press",
+      "name": "Tuck Press to Handstand",
+      "equipment": "Bodyweight",
+      "muscle": "Shoulders",
+      "primary": "Shoulders",
+      "secondary": [
+        "Core"
+      ],
+      "type": "bodyweight_reps"
+    },
+    {
       "id": "cx_peterson_step",
       "name": "Peterson Step-Up",
       "equipment": "Bodyweight",
@@ -2463,6 +2573,97 @@
       "equipment": "Bodyweight",
       "muscle": "Triceps",
       "primary": "Triceps",
+      "secondary": [
+        "Shoulders"
+      ],
+      "type": "duration"
+    },
+    {
+      "id": "cx_roll_calves",
+      "name": "Foam Roll Calves",
+      "equipment": "Other",
+      "muscle": "Calves",
+      "primary": "Calves",
+      "secondary": [],
+      "type": "duration"
+    },
+    {
+      "id": "cx_roll_glutes",
+      "name": "Foam Roll Glutes",
+      "equipment": "Other",
+      "muscle": "Glutes",
+      "primary": "Glutes",
+      "secondary": [],
+      "type": "duration"
+    },
+    {
+      "id": "cx_roll_hamstrings",
+      "name": "Foam Roll Hamstrings",
+      "equipment": "Other",
+      "muscle": "Hamstrings",
+      "primary": "Hamstrings",
+      "secondary": [],
+      "type": "duration"
+    },
+    {
+      "id": "cx_roll_inner_thigh",
+      "name": "Foam Roll Inner Thigh",
+      "equipment": "Other",
+      "muscle": "Quads",
+      "primary": "Quads",
+      "secondary": [
+        "Hamstrings"
+      ],
+      "type": "duration"
+    },
+    {
+      "id": "cx_roll_lats",
+      "name": "Foam Roll Lats",
+      "equipment": "Other",
+      "muscle": "Back",
+      "primary": "Back",
+      "secondary": [
+        "Shoulders"
+      ],
+      "type": "duration"
+    },
+    {
+      "id": "cx_roll_quads",
+      "name": "Foam Roll Quads",
+      "equipment": "Other",
+      "muscle": "Quads",
+      "primary": "Quads",
+      "secondary": [],
+      "type": "duration"
+    },
+    {
+      "id": "cx_roll_upper_back",
+      "name": "Foam Roll Upper Back",
+      "equipment": "Other",
+      "muscle": "Back",
+      "primary": "Back",
+      "secondary": [
+        "Shoulders"
+      ],
+      "type": "duration"
+    },
+    {
+      "id": "cx_roller_back_ext",
+      "name": "Foam Roller Back Extension",
+      "equipment": "Other",
+      "muscle": "Back",
+      "primary": "Back",
+      "secondary": [
+        "Core"
+      ],
+      "type": "bodyweight_reps"
+    },
+    {
+      "id": "cx_roller_chest_opener",
+      "name": "Foam Roller Chest Opener",
+      "equipment": "Other",
+      "muscle": "Chest",
+      "primary": "Chest",
       "secondary": [
         "Shoulders"
       ],

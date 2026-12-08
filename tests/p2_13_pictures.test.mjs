@@ -90,7 +90,7 @@ describe('P2-13 exercise pictures (full size in detail sheet)', () => {
     // better than a wrong one (owner review 2026-11-06).
     // P2-20 / P2-21 (2026-11-11): the new moves got Flow pictures; three
     // skill pictures came out with a wrong body shape and stay without one.
-    const NO_PICTURE = ['cx_hollow_rock', 'cx_manna', 'cx_one_leg_bl', 'cx_vertical_flag', 'cx_tuck_dragon_hold'];
+    const NO_PICTURE = ['cx_hollow_rock', 'cx_manna', 'cx_one_leg_bl', 'cx_vertical_flag', 'cx_tuck_dragon_hold'].concat(app.api.PICTURE_PENDING || []);
     const builtin = app.api.DEFAULT_EXERCISES.map((e) => e.id).filter((id) => !NO_PICTURE.includes(id));
     assert.ok(Array.isArray(listed) && listed.length === builtin.length, 'every built-in exercise but the listed ones has a picture');
     assert.deepEqual(
@@ -252,7 +252,7 @@ describe('P2-13 muscle body chart', () => {
     }
 
     // All 202 catalogue rows (100 + 151 calisthenics steps, P2-18) produce a valid chart, and every region used is drawn.
-    assert.equal(app.api.state.exercises.length, 296, 'catalogue size');
+    assert.equal(app.api.state.exercises.length, 315, 'catalogue size');
     for (const ex of app.api.state.exercises) {
       const levels = app.api.muscleChartLevels(ex);
       assert.ok(levels.primary.length > 0 || levels.secondary.length > 0, 'catalogue chart has data: ' + ex.id);
